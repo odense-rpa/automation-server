@@ -21,7 +21,7 @@ ENV VITE_ATS_API_BASE_URL=$VITE_ATS_API_BASE_URL
 RUN npm run build
 
 # Production stage
-FROM nginx:1.30-alpine
+FROM nginx:1.30.8-alpine
 
 # Upgrade base packages (security fixes) and install curl for health checks
 RUN apk upgrade --no-cache && apk add --no-cache curl
