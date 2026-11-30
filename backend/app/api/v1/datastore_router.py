@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.database import crypto
 from app.database.models import AccessToken, Datastore
-from app.database.unit_of_work import AbstractUnitOfWork
+from app.database.unit_of_work import UnitOfWork
 from app.services import DatastoreService
 from app.services.datastore_service import (
     DatastoreConflict,
@@ -34,7 +34,7 @@ router = APIRouter(prefix="/datastores", tags=["Datastores"])
 
 
 async def get_datastore(
-    datastore_id: int, uow: AbstractUnitOfWork = Depends(get_unit_of_work)
+    datastore_id: int, uow: UnitOfWork = Depends(get_unit_of_work)
 ) -> Datastore:
     async with uow:
         datastore = await uow.datastores.get(datastore_id)
@@ -83,7 +83,7 @@ CREATED = {201: {"description": "Datastore created"}}
 @router.get("", responses=error_descriptions("Datastore", _403=True))
 async def get_datastores(
     include_deleted: bool = False,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> list[DatastoreSummary]:
     # No documents in the listing: they can be large, aren't needed here,
@@ -116,7 +116,7 @@ async def create_datastore(
 
 @router.get("/encryption", responses=error_descriptions("Datastore", _403=True))
 async def get_encryption_status(
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> DatastoreEncryptionStatus:
     """Report whether datastore documents are encrypted at rest, and readable.
@@ -139,7 +139,7 @@ async def get_encryption_status(
     | error_descriptions("Datastore", _403=True),
 )
 async def reencrypt_datastores(
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> DatastoreReencryptResult:
     """Encrypt every datastore document that is still stored as plaintext.
@@ -170,7 +170,7 @@ async def reencrypt_datastores(
 )
 async def get_datastore_by_name(
     datastore_name: DatastoreName,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> DatastoreRead:
     async with uow:
@@ -239,7 +239,7 @@ async def update_datastore(
 @router.delete("/{datastore_id}", status_code=204, responses=RESPONSE_STATES)
 async def delete_datastore(
     datastore_id: int,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> None:
     """Delete a datastore. Its processes start from an empty document.

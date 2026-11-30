@@ -3,7 +3,7 @@ from fastapi.exceptions import HTTPException
 
 import app.enums as enums
 from app.database.models import AccessToken, Process, Trigger
-from app.database.unit_of_work import AbstractUnitOfWork
+from app.database.unit_of_work import UnitOfWork
 
 from . import error_descriptions
 from .dependencies import get_unit_of_work, resolve_access_token
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/processes", tags=["Processes"])
 
 
 async def get_process(
-    process_id: int, uow: AbstractUnitOfWork = Depends(get_unit_of_work)
+    process_id: int, uow: UnitOfWork = Depends(get_unit_of_work)
 ) -> Process:
     async with uow:
         process = await uow.processes.get(process_id)
@@ -34,7 +34,7 @@ async def get_process(
 @router.get("", responses=error_descriptions("Process", _403=True))
 async def get_processes(
     include_deleted: bool = False,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> list[Process]:
     async with uow:
@@ -59,7 +59,7 @@ async def get_process(
 async def update_process(
     update: ProcessUpdate,
     process: Process = Depends(get_process),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> Process:
     async with uow:
@@ -69,7 +69,7 @@ async def update_process(
 @router.post("", responses=error_descriptions("Process", _403=True))
 async def create_process(
     process: ProcessCreate,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> Process:
     async with uow:
@@ -94,7 +94,7 @@ async def create_process(
 )
 async def delete_process(
     process: Process = Depends(get_process),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> None:
     async with uow:
@@ -108,7 +108,7 @@ async def delete_process(
 async def create_trigger(
     trigger: TriggerCreate,
     process: Process = Depends(get_process),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> Trigger:
     data = trigger.model_dump()
@@ -144,7 +144,7 @@ async def create_trigger(
 async def get_triggers(
     include_deleted: bool = False,
     process: Process = Depends(get_process),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> list[Trigger]:
     async with uow:

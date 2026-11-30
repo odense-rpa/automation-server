@@ -11,7 +11,7 @@ import app.database.models as models
 import app.database.repository as repositories
 from app.config import settings
 from app.database.session import get_session
-from app.database.unit_of_work import AbstractUnitOfWork, UnitOfWork
+from app.database.unit_of_work import UnitOfWork
 from app.security import oauth2_scheme
 from app.services import (
     AuditLogService,
@@ -199,8 +199,8 @@ async def resolve_access_token(
 
 async def get_unit_of_work(
     session: AsyncSession = Depends(get_session),
-) -> AbstractUnitOfWork:
+) -> UnitOfWork:
     return UnitOfWork(session)
 
 
-UnitOfWorkDep = Annotated[AbstractUnitOfWork, Depends(get_unit_of_work)]
+UnitOfWorkDep = Annotated[UnitOfWork, Depends(get_unit_of_work)]

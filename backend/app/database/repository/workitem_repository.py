@@ -1,4 +1,3 @@
-import abc
 from datetime import datetime
 
 from sqlalchemy.exc import IntegrityError
@@ -8,19 +7,7 @@ from sqlmodel import desc, select
 import app.enums as enums
 from app.database.models import WorkItem
 
-from .database_repository import AbstractRepository, DatabaseRepository
-
-
-class AbstractWorkItemRepository(AbstractRepository[WorkItem]):
-    @abc.abstractmethod
-    async def get_next_item(self, queue_id: int):
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    async def get_by_reference(
-        self, reference: str, status: enums.WorkItemStatus | None = None
-    ) -> list[WorkItem]:
-        raise NotImplementedError
+from .database_repository import DatabaseRepository
 
 
 class WorkItemRepository(DatabaseRepository[WorkItem]):

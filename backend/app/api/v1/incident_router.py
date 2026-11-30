@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.exceptions import HTTPException
 
 from app.database.models import AccessToken, Incident
-from app.database.unit_of_work import AbstractUnitOfWork
+from app.database.unit_of_work import UnitOfWork
 from app.enums import IncidentStatus
 from app.services import IncidentService
 
@@ -20,7 +20,7 @@ router = APIRouter(prefix="/incidents", tags=["Incidents"])
 
 
 async def get_incident_dependency(
-    incident_id: int, uow: AbstractUnitOfWork = Depends(get_unit_of_work)
+    incident_id: int, uow: UnitOfWork = Depends(get_unit_of_work)
 ) -> Incident:
     async with uow:
         incident = await uow.incidents.get(incident_id)
@@ -48,7 +48,7 @@ async def list_incidents(
 
 @router.get("/open", responses=error_descriptions("Incident", _403=True))
 async def list_open_incidents(
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> list[Incident]:
     async with uow:
@@ -57,7 +57,7 @@ async def list_open_incidents(
 
 @router.get("/open/count", responses=error_descriptions("Incident", _403=True))
 async def count_open_incidents(
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> dict:
     async with uow:
@@ -126,7 +126,7 @@ async def resolve_incident(
 )
 async def delete_incident(
     incident: Incident = Depends(get_incident_dependency),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> Incident:
     async with uow:

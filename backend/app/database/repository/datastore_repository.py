@@ -7,18 +7,8 @@ from sqlmodel import select
 
 from app.database.models import Datastore
 
-from .database_repository import AbstractRepository, DatabaseRepository
+from .database_repository import DatabaseRepository
 from .encrypted_columns import EncryptedColumnsMixin
-
-
-class AbstractDatastoreRepository(AbstractRepository[Datastore]):
-    async def get_by_name(self, name: str) -> Datastore | None:
-        raise NotImplementedError
-
-    async def compare_and_set(
-        self, datastore_id: int, expected_version: int | None, values: dict
-    ) -> Datastore | None:
-        raise NotImplementedError
 
 
 class DatastoreRepository(EncryptedColumnsMixin, DatabaseRepository[Datastore]):

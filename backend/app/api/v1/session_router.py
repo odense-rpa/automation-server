@@ -6,7 +6,7 @@ from fastapi.exceptions import HTTPException
 import app.enums as enums
 from app.api.v1.schemas import PaginatedResponse, PaginatedSearchParams
 from app.database.models import AccessToken, Process, Resource, Session
-from app.database.unit_of_work import AbstractUnitOfWork
+from app.database.unit_of_work import UnitOfWork
 from app.services import IncidentService, SessionService
 
 from . import error_descriptions
@@ -32,7 +32,7 @@ router = APIRouter(prefix="/sessions", tags=["Sessions"])
 
 
 async def get_session(
-    session_id: int, uow: AbstractUnitOfWork = Depends(get_unit_of_work)
+    session_id: int, uow: UnitOfWork = Depends(get_unit_of_work)
 ) -> Process:
     async with uow:
         session = await uow.sessions.get(session_id)
@@ -66,7 +66,7 @@ async def get_sessions(
 
 @router.get("/new", responses=error_descriptions("Session", _403=True))
 async def get_new_sessions(
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> list[Session]:
     async with uow:
@@ -76,7 +76,7 @@ async def get_new_sessions(
 @router.get("/activity-summary", responses=error_descriptions("Session", _403=True))
 async def get_activity_summary(
     hours: int = 24,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> list[ProcessActivitySummary]:
     since = datetime.now() - timedelta(hours=hours)
@@ -115,7 +115,7 @@ async def get_session(
 async def update_session_status(
     update: SessionStatusUpdate,
     session: Session = Depends(get_session),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     incident_service: IncidentService = Depends(get_incident_service),
     token: AccessToken = Depends(resolve_access_token),
 ) -> Session:
@@ -150,7 +150,7 @@ async def update_session_status(
 )
 async def create_session(
     session: SessionCreate,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> Session:
     async with uow:
@@ -176,7 +176,7 @@ async def create_session(
 )
 async def get_active_sessions_by_resource(
     resource: Resource = Depends(get_resource),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> Session:
     async with uow:

@@ -3,7 +3,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.database import crypto
 from app.database.models import AccessToken, Credential
-from app.database.unit_of_work import AbstractUnitOfWork
+from app.database.unit_of_work import UnitOfWork
 
 from . import error_descriptions
 from .dependencies import get_unit_of_work, resolve_access_token
@@ -38,7 +38,7 @@ def to_credential_summary(
 
 
 async def get_credential(
-    credential_id: int, uow: AbstractUnitOfWork = Depends(get_unit_of_work)
+    credential_id: int, uow: UnitOfWork = Depends(get_unit_of_work)
 ) -> Credential:
     async with uow:
         credential = await uow.credentials.get(credential_id)
@@ -64,7 +64,7 @@ router = APIRouter(prefix="/credentials", tags=["Credentials"])
 @router.get("", responses=error_descriptions("Credential", _403=True))
 async def get_credentials(
     include_deleted: bool = False,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> list[CredentialSummary]:
     # No passwords in the listing: only the UI uses it, and it doesn't need them
@@ -80,7 +80,7 @@ async def get_credentials(
 # int, so a later declaration would be shadowed and answer 422.
 @router.get("/encryption", responses=error_descriptions("Credential", _403=True))
 async def get_encryption_status(
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> CredentialEncryptionStatus:
     """Report whether credentials are encrypted at rest, and readable.
@@ -113,7 +113,7 @@ async def get_encryption_status(
     | error_descriptions("Credential", _403=True),
 )
 async def reencrypt_credentials(
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> CredentialReencryptResult:
     """Rewrite every plaintext credential so it is stored encrypted.
@@ -140,7 +140,7 @@ async def reencrypt_credentials(
 @router.get("/{credential_id}", responses=RESPONSE_STATES)
 async def read_credential(
     credential: Credential = Depends(get_credential),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> CredentialRead:
     async with uow:
@@ -151,7 +151,7 @@ async def read_credential(
 @router.get("/by_name/{credential_name}", responses=RESPONSE_STATES)
 async def get_credential_by_name(
     credential_name: str,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> Credential:
     async with uow:
@@ -170,7 +170,7 @@ async def get_credential_by_name(
 async def update_credential(
     update: CredentialUpdate,
     credential: Credential = Depends(get_credential),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> CredentialRead:
     data = update.model_dump()
@@ -187,7 +187,7 @@ async def update_credential(
 @router.post("", responses=error_descriptions("Credential", _403=True))
 async def create_credential(
     credential: CredentialCreate,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> CredentialRead:
     try:
@@ -219,7 +219,7 @@ async def create_credential(
 )
 async def delete_credential(
     credential: Credential = Depends(get_credential),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> None:
     async with uow:

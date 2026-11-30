@@ -1,29 +1,13 @@
-import abc
-
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import or_, select
 
 from app.database.models import Resource, Session
 from app.enums import SessionStatus
 
-from .database_repository import AbstractRepository, DatabaseRepository
+from .database_repository import DatabaseRepository
 
 
-class AbstractResourceRepository(AbstractRepository[Resource]):
-    @abc.abstractmethod
-    async def get_by_fqdn(self, fqdn: str) -> Resource | None:
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    async def get_available_resources(self) -> list[Resource]:
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    async def is_resource_available(self, resource: Resource) -> bool:
-        raise NotImplementedError
-
-
-class ResourceRepository(AbstractResourceRepository, DatabaseRepository[Resource]):
+class ResourceRepository(DatabaseRepository[Resource]):
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(Resource, session)
 

@@ -8,36 +8,10 @@ from sqlmodel import select
 import app.enums as enums
 from app.database.models import Incident, Process
 
-from .database_repository import AbstractRepository, DatabaseRepository
+from .database_repository import DatabaseRepository
 
 
-class AbstractIncidentRepository(AbstractRepository[Incident]):
-    async def get_by_session_id(self, session_id: int) -> Optional[Incident]:
-        raise NotImplementedError
-
-    async def get_open_incidents(self) -> List[Incident]:
-        raise NotImplementedError
-
-    async def count_open_incidents(self) -> int:
-        raise NotImplementedError
-
-    async def dismiss_all_open(self) -> int:
-        raise NotImplementedError
-
-    async def dismiss_open_by_ids(self, ids: List[int]) -> int:
-        raise NotImplementedError
-
-    async def get_paginated(
-        self,
-        search: Optional[str] = None,
-        status: Optional[enums.IncidentStatus] = None,
-        skip: int = 0,
-        limit: int = 10,
-    ) -> tuple[List[Incident], int]:
-        raise NotImplementedError
-
-
-class IncidentRepository(AbstractIncidentRepository, DatabaseRepository[Incident]):
+class IncidentRepository(DatabaseRepository[Incident]):
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(Incident, session)
 

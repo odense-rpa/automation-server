@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.v1.schemas import AuditLogCreate, PaginatedResponse, PaginatedSearchParams
 from app.database.models import AccessToken, AuditLog, Session, WorkItem
-from app.database.unit_of_work import AbstractUnitOfWork
+from app.database.unit_of_work import UnitOfWork
 from app.services import AuditLogService
 
 from . import error_descriptions
@@ -25,7 +25,7 @@ router = APIRouter(prefix="/audit-logs", tags=["Audit Logs"])
 @router.post("", status_code=204)
 async def create_log(
     log: AuditLogCreate,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> None:
     async with uow:

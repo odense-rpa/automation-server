@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.database.models import AccessToken, Resource
-from app.database.unit_of_work import AbstractUnitOfWork
+from app.database.unit_of_work import UnitOfWork
 from app.services import ResourceService
 
 from . import error_descriptions
@@ -14,7 +14,7 @@ router = APIRouter(prefix="/resources", tags=["Resources"])
 
 
 async def get_resource(
-    resource_id: int, uow: AbstractUnitOfWork = Depends(get_unit_of_work)
+    resource_id: int, uow: UnitOfWork = Depends(get_unit_of_work)
 ) -> Resource:
     async with uow:
         resource = await uow.resources.get(resource_id)
@@ -29,7 +29,7 @@ async def get_resource(
 
 
 async def get_resource_include_deleted(
-    resource_id: int, uow: AbstractUnitOfWork = Depends(get_unit_of_work)
+    resource_id: int, uow: UnitOfWork = Depends(get_unit_of_work)
 ) -> Resource:
     async with uow:
         resource = await uow.resources.get(resource_id)
@@ -46,7 +46,7 @@ async def get_resource_include_deleted(
 @router.get("", responses=error_descriptions("Resource", _403=True))
 async def get_resources(
     include_deleted: bool = False,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     service: ResourceService = Depends(get_resource_service),
     token: AccessToken = Depends(resolve_access_token),
 ) -> list[Resource]:
@@ -62,7 +62,7 @@ async def get_resources(
 )
 async def get_resource_by_id(
     resource: Resource = Depends(get_resource),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> Resource:
     return resource
@@ -74,7 +74,7 @@ async def get_resource_by_id(
 async def update_resource(
     update: ResourceUpdate,
     resource: Resource = Depends(get_resource_include_deleted),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     service: ResourceService = Depends(get_resource_service),
     token: AccessToken = Depends(resolve_access_token),
 ) -> Resource:
