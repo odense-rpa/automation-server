@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 import app.enums as enums
 from app.api.v1.schemas import PaginatedResponse
 from app.database.models import AccessToken, WorkItem, Workqueue
-from app.database.unit_of_work import AbstractUnitOfWork
+from app.database.unit_of_work import UnitOfWork
 from app.services import WorkqueueService
 
 from .dependencies import (
@@ -28,7 +28,7 @@ router = APIRouter(prefix="/workqueues", tags=["Workqueues"])
 
 # Dependency Injection local to this router
 async def get_workqueue(
-    workqueue_id: int, uow: AbstractUnitOfWork = Depends(get_unit_of_work)
+    workqueue_id: int, uow: UnitOfWork = Depends(get_unit_of_work)
 ) -> Workqueue:
     async with uow:
         workqueue = await uow.workqueues.get(workqueue_id)
@@ -43,7 +43,7 @@ async def get_workqueue(
 
 
 async def get_workqueue_by_name(
-    workqueue_name: str, uow: AbstractUnitOfWork = Depends(get_unit_of_work)
+    workqueue_name: str, uow: UnitOfWork = Depends(get_unit_of_work)
 ) -> Workqueue:
     async with uow:
         workqueue = await uow.workqueues.get_by_name(workqueue_name)
@@ -77,7 +77,7 @@ def _build_information(
 @router.get("")
 async def get_workqueues(
     include_deleted: bool = False,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> list[Workqueue]:
     async with uow:
@@ -90,7 +90,7 @@ async def get_workqueues(
 @router.get("/information")
 async def get_workqueues_information(
     include_deleted: bool = False,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> list[WorkqueueInformation]:
     async with uow:
@@ -114,7 +114,7 @@ async def get_workqueue(
 @router.get("/{workqueue_id}/information")
 async def get_workqueue_information(
     workqueue: Workqueue = Depends(get_workqueue),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> WorkqueueInformation:
     async with uow:
@@ -134,7 +134,7 @@ async def get_workqueue_by_name(
 async def update_workqueue(
     update: WorkqueueUpdate,
     workqueue: Workqueue = Depends(get_workqueue),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> Workqueue:
     async with uow:
@@ -144,7 +144,7 @@ async def update_workqueue(
 @router.post("")
 async def create_workqueue(
     create: WorkqueueCreate,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> Workqueue:
     try:
@@ -157,7 +157,7 @@ async def create_workqueue(
 @router.delete("/{workqueue_id}", status_code=204)
 async def delete_workqueue(
     workqueue: Workqueue = Depends(get_workqueue),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> None:
     async with uow:
@@ -169,7 +169,7 @@ async def delete_workqueue(
 async def clear_workqueue(
     model: WorkqueueClear,
     workqueue: Workqueue = Depends(get_workqueue),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> Response:
     async with uow:
@@ -183,7 +183,7 @@ async def clear_workqueue(
 async def adds_workitem(
     item: WorkItemCreate,
     workqueue: Workqueue = Depends(get_workqueue),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> WorkItem:
 
@@ -201,7 +201,7 @@ async def adds_workitem(
 @router.get("/{workqueue_id}/next_item")
 async def gets_next_workitem(
     workqueue: Workqueue = Depends(get_workqueue),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> WorkItem:
 
@@ -235,7 +235,7 @@ async def get_workitems_by_reference_in_workqueue(
     status: enums.WorkItemStatus | None = Query(
         None, description="Optional status filter"
     ),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> list[WorkItem]:
     async with uow:

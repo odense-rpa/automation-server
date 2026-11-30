@@ -10,41 +10,10 @@ from sqlmodel import cast, or_, select
 import app.enums as enums
 from app.database.models import AuditLog, Incident, Process, Session
 
-from .database_repository import AbstractRepository, DatabaseRepository
+from .database_repository import DatabaseRepository
 
 
-class AbstractSessionRepository(AbstractRepository[Session]):
-    async def get_by_resource_id(self, resource_id: int) -> Session | None:
-        raise NotImplementedError
-
-    async def get_new_sessions(self) -> list[Session]:
-        raise NotImplementedError
-
-    async def get_active_sessions(self) -> list[Session]:
-        raise NotImplementedError
-
-    async def get_failed_without_incident(
-        self, max_age_days: int = 14
-    ) -> list[Session]:
-        raise NotImplementedError
-
-    async def create_log(self, log_entry: dict) -> AuditLog:
-        raise NotImplementedError
-
-    async def get_paginated(
-        self,
-        search: Optional[str] = None,
-        skip: int = 0,
-        limit: int = 10,
-        include_deleted: bool = False,
-    ) -> tuple[List[Session], int]:
-        raise NotImplementedError
-
-    async def get_process_activity_summary(self, since: datetime) -> list[dict]:
-        raise NotImplementedError
-
-
-class SessionRepository(AbstractSessionRepository, DatabaseRepository[Session]):
+class SessionRepository(DatabaseRepository[Session]):
     def __init__(self, session: SqlAsyncSession) -> None:
         super().__init__(Session, session)
 

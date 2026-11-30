@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.exceptions import HTTPException
 
 from app.database.models import AccessToken, Trigger
-from app.database.unit_of_work import AbstractUnitOfWork
+from app.database.unit_of_work import UnitOfWork
 from app.scheduler.upcoming_calculator import get_upcoming_executions
 
 from . import error_descriptions
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/triggers", tags=["Triggers"])
 
 
 async def get_trigger(
-    trigger_id: int, uow: AbstractUnitOfWork = Depends(get_unit_of_work)
+    trigger_id: int, uow: UnitOfWork = Depends(get_unit_of_work)
 ) -> Trigger:
     async with uow:
         trigger = await uow.triggers.get(trigger_id)
@@ -37,7 +37,7 @@ async def get_trigger(
 )
 async def get_triggers(
     include_deleted: bool = False,
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ):
     return await uow.triggers.get_all(include_deleted=include_deleted)
@@ -51,7 +51,7 @@ async def get_triggers(
 async def update_trigger(
     update: TriggerUpdate,
     trigger: Trigger = Depends(get_trigger),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> Trigger:
     async with uow:
@@ -66,7 +66,7 @@ async def update_trigger(
 )
 async def delete_trigger(
     trigger: Trigger = Depends(get_trigger),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ):
     async with uow:
@@ -85,7 +85,7 @@ async def get_upcoming_trigger_executions(
     hours_ahead: int = Query(
         24, description="Hours ahead to look for executions", ge=1, le=168
     ),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ):
     """Get upcoming trigger executions within the specified time window."""

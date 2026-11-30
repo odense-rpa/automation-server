@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.exceptions import HTTPException
 
 from app.database.models import AccessToken, WorkItem
-from app.database.unit_of_work import AbstractUnitOfWork
+from app.database.unit_of_work import UnitOfWork
 from app.enums import WorkItemStatus
 
 from .dependencies import get_unit_of_work, resolve_access_token
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/workitems", tags=["Workitems"])
 
 
 async def get_workitem(
-    item_id: int, uow: AbstractUnitOfWork = Depends(get_unit_of_work)
+    item_id: int, uow: UnitOfWork = Depends(get_unit_of_work)
 ) -> WorkItem:
     async with uow:
         workitem = await uow.work_items.get(item_id)
@@ -49,7 +49,7 @@ async def get_workitem(
 async def update_workitem(
     item: WorkItemUpdate,
     workitem: WorkItem = Depends(get_workitem),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> WorkItem:
     async with uow:
@@ -64,7 +64,7 @@ async def update_workitem(
 async def update_workitem_status(
     status: WorkItemStatusUpdate,
     workitem: WorkItem = Depends(get_workitem),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> WorkItem:
     async with uow:
@@ -98,7 +98,7 @@ async def update_workitem_status(
 async def get_workitems_by_reference(
     reference: str,
     status: WorkItemStatus | None = Query(None, description="Optional status filter"),
-    uow: AbstractUnitOfWork = Depends(get_unit_of_work),
+    uow: UnitOfWork = Depends(get_unit_of_work),
     token: AccessToken = Depends(resolve_access_token),
 ) -> list[WorkItem]:
     async with uow:

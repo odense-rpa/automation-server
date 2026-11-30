@@ -10,30 +10,7 @@ from app.database.models import Base
 Model = TypeVar("Model", bound=Base)
 
 
-class AbstractRepository(Generic[Model]):
-    async def create(self, data: dict) -> Model:
-        raise NotImplementedError
-
-    async def get(self, pk: int) -> Model | None:
-        raise NotImplementedError
-
-    async def update(self, instance: Model, data: dict) -> Model:
-        raise NotImplementedError
-
-    async def delete(self, instance: Model) -> Model:
-        raise NotImplementedError
-
-    async def get_all(self) -> list[Model]:
-        raise NotImplementedError
-
-    async def filter(
-        self,
-        *expressions: BinaryExpression,
-    ) -> list[Model]:
-        raise NotImplementedError
-
-
-class DatabaseRepository(AbstractRepository[Model]):
+class DatabaseRepository(Generic[Model]):
     """Repository for performing database queries."""
 
     def __init__(self, model: type[Model], session: AsyncSession) -> None:

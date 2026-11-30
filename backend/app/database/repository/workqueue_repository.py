@@ -1,4 +1,3 @@
-import abc
 from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import List, Optional
@@ -12,58 +11,7 @@ from sqlmodel import cast, delete, select
 import app.enums as enums
 from app.database.models import WorkItem, Workqueue
 
-from .database_repository import AbstractRepository, DatabaseRepository
-
-
-class AbstractWorkqueueRepository(AbstractRepository[Workqueue]):
-    @abc.abstractmethod
-    async def get_workitem_count(self, workqueue_id: int, status: enums.WorkItemStatus):
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    async def get_all_workitem_counts(
-        self,
-    ) -> dict[int, dict[enums.WorkItemStatus, int]]:
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    async def get_workitems_paginated(
-        self,
-        workqueue_id: int,
-        search: Optional[str] = None,
-        skip: int = 0,
-        limit: int = 10,
-        include_deleted: bool = False,
-    ) -> tuple[List[WorkItem], int]:
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    async def clear(
-        self,
-        workqueue_id: int,
-        workitem_status: enums.WorkItemStatus | None,
-        days_older_than: int | None,
-    ):
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    async def get_by_reference(
-        self,
-        workqueue_id: int,
-        reference: str,
-        status: enums.WorkItemStatus | None = None,
-    ) -> list[WorkItem]:
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    async def get_auto_clean_workqueues(self) -> list[Workqueue]:
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    async def clear_terminal_items_older_than(
-        self, workqueue_id: int, days: int
-    ) -> int:
-        raise NotImplementedError
+from .database_repository import DatabaseRepository
 
 
 class WorkqueueRepository(DatabaseRepository[Workqueue]):

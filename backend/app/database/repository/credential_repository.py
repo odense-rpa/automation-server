@@ -4,12 +4,8 @@ from sqlmodel import select
 from app.database import crypto
 from app.database.models import Credential
 
-from .database_repository import AbstractRepository, DatabaseRepository
+from .database_repository import DatabaseRepository
 from .encrypted_columns import EncryptedColumnsMixin
-
-
-class AbstractCredentialRepository(AbstractRepository[Credential]):
-    pass
 
 
 class CredentialRepository(EncryptedColumnsMixin, DatabaseRepository[Credential]):

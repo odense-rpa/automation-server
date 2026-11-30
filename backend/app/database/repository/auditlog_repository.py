@@ -6,44 +6,10 @@ from sqlmodel import select
 
 from app.database.models import AuditLog
 
-from .database_repository import AbstractRepository, DatabaseRepository
+from .database_repository import DatabaseRepository
 
 
-class AbstractAuditLogRepository(AbstractRepository[AuditLog]):
-    async def get_paginated(
-        self,
-        session_id: int,
-        search: Optional[str] = None,
-        skip: int = 0,
-        limit: int = 10,
-        include_deleted: bool = False,
-    ) -> tuple[List[AuditLog], int]:
-        raise NotImplementedError
-
-    async def get_logs_by_session_id(
-        self,
-        session_id: int,
-        search: Optional[str] = None,
-        skip: int = 0,
-        limit: int = 10,
-    ) -> List[AuditLog]:
-        raise NotImplementedError
-
-    async def count_logs_by_session_id(
-        self, session_id: int, search: Optional[str] = None
-    ) -> int:
-        raise NotImplementedError
-
-    async def get_logs_by_workitem_id(self, workitem_id: int) -> List[AuditLog]:
-        raise NotImplementedError
-
-    async def get_recent_logs_by_session_id(
-        self, session_id: int, limit: int = 20
-    ) -> List[AuditLog]:
-        raise NotImplementedError
-
-
-class AuditLogRepository(AbstractAuditLogRepository, DatabaseRepository[AuditLog]):
+class AuditLogRepository(DatabaseRepository[AuditLog]):
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(AuditLog, session)
 
