@@ -9,6 +9,7 @@ x-worker-common: &worker-template
     ATS_TOKEN: ${ATS_TOKEN}
     TZ: ${TZ:-UTC}
     ATS_CAPABILITIES: ${ATS_CAPABILITIES:-}
+    ATS_LOG_LEVEL: ${ATS_LOG_LEVEL:-INFO}
   networks:
     - app-network
   depends_on:
