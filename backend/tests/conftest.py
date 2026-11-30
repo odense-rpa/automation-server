@@ -23,11 +23,13 @@ def docker_postgresql_container():
 
     # Container configuration
     container_config = {
-        "image": "postgres:17",
+        # Same image and collation as the db service in docker-compose.yml
+        "image": "postgres:17-alpine3.24",
         "environment": {
             "POSTGRES_DB": "postgres",
             "POSTGRES_USER": "test_user",
             "POSTGRES_PASSWORD": "test_password",
+            "POSTGRES_INITDB_ARGS": "--locale-provider=icu --icu-locale=da-DK",
         },
         "ports": {"5432/tcp": port},  # Random port assignment
         "detach": True,
