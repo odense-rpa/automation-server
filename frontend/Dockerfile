@@ -21,7 +21,7 @@ ENV VITE_ATS_API_BASE_URL=$VITE_ATS_API_BASE_URL
 RUN npm run build
 
 # Production stage
-FROM nginx:1.30-alpine
+FROM nginx:1.30.8-alpine
 
 # Upgrade base packages (security fixes) and install curl for health checks
 RUN apk upgrade --no-cache && apk add --no-cache curl
@@ -41,7 +41,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
 
 # Add metadata labels
 LABEL maintainer="miwn@odense.dk" \
-      version="0.8.1" \
+      version="0.9.0" \
       description="Automation Server Frontend"
 
 # Start nginx

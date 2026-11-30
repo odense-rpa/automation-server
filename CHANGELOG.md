@@ -5,11 +5,92 @@ All notable changes to the Automation Server project will be documented in this 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.9.0] - 2026-11-30
+
+Adds datastores and a reworked worker, and rebuilds all images with patched OS packages.
+
+Upgrade notes:
+- The worker no longer runs commands through a shell. Trigger parameters that use pipes, redirects, `&&` or `$VARIABLES` no longer work (see Changed).
+- `GET /credentials` no longer returns passwords. Fetch a single credential to read its password.
+- `docker-compose.yml` now pins the proxy and database images. Run `docker compose pull` when upgrading.
+
+### Security
+
+- **Rebuilt images with patched OS packages**:
+  - **krb5** (CVE-2026-107364, CVE-2026-112315 to CVE-2026-112323, CVE-2026-118380, CVE-2026-119079, CVE-2026-71199, CVE-2026-71200): backend and worker now ship `1.21.3-5+deb13u2` (was `1.21.3-5+deb13u1`).
+  - **zstd** (CVE-2026-124851): backend and worker now ship libzstd1 `1.5.7+dfsg-1+deb13u1` (was `1.5.7+dfsg-1`).
+  - **nginx** (CVE-2026-113425, CVE-2026-121810, CVE-2026-123007, CVE-2026-123633 critical; CVE-2026-118899, CVE-2026-123634): the frontend now ships `1.30.8-r1` (was `1.30.6-r1`), and the proxy runs `nginx:1.30.8-alpine`.
+  - **libxml2** (CVE-2026-11979, CVE-2026-86138 to CVE-2026-86140, CVE-2026-86142 to CVE-2026-86144): the frontend now ships `2.13.9-r5` (was `2.13.9-r2`).
+- **Worker no longer logs the ATS token.** It was printed on every connection error.
+- **Trigger parameters can no longer run shell commands.** The worker passes parameters to the automation as arguments, so shell syntax in them is no longer executed.
+- **Credential passwords are only sent where they are needed.**
+  - The credentials list no longer includes passwords, so opening the Credentials page no longer loads every password into the browser.
+  - The edit form no longer prefills the password. Leaving it empty keeps the current one.
+  - `GET /credentials/{id}` and `GET /credentials/by_name`, which workers and automations use, are unchanged.
+- **Known upstream findings, not exploitable here**: these images don't have patched versions published yet.
+  - `nginx:1.30.8-alpine` (proxy) ships libxml2 `2.13.9-r3`, with 6 HIGH findings. nginx only uses libxml2 in the XSLT module, which our `nginx.conf` doesn't load.
+  - `postgres:17-alpine3.24` ships libxml2 `2.13.9-r2`, with 7 HIGH findings. It also includes a `gosu` built with Go 1.24.6, which has Go standard-library findings, one of them critical (CVE-2025-68121). `gosu` only runs at container start to drop root privileges. The database publishes no ports in production.
 
 ### Added
 
-- **Datastores**: named JSON documents that automations use to keep state between runs (counters, last-seen markers, distribution tables). Read and written over `/datastores` by id or by name; writing by name creates the datastore on first use. Writes can pass `expected_version` and are refused with `409` if another run wrote in the meantime, so concurrent runs cannot silently overwrite each other. Documents are encrypted at rest when `ENCRYPTION_KEY` is set, with the same status, re-encryption and startup checks as credentials. Size limit per document is set with `DATASTORE_MAX_BYTES` (default 1 MB). The web interface lists, creates, edits and deletes datastores. See the new Datastores guide.
+- **Datastores**: named JSON documents that automations use to keep state between runs (counters, last-seen markers, distribution tables).
+  - They are read and written over `/datastores` by id or by name. Writing by name creates the datastore on first use.
+  - Writes can pass `expected_version` and are refused with `409` if another run wrote in the meantime, so concurrent runs cannot silently overwrite each other.
+  - Documents are encrypted at rest when `ENCRYPTION_KEY` is set, with the same status, re-encryption and startup checks as credentials.
+  - The size limit per document is set with `DATASTORE_MAX_BYTES` (default 1 MB).
+  - The web interface lists, creates, edits and deletes datastores. See the new Datastores guide.
+- **Work item counts on the workqueue page**: shows counts per status (new, in progress, pending user, completed, failed), refreshed with the work items table. The counts come from the new endpoint `GET /workqueues/{id}/information`.
+- **JSON viewer**: work item data and other JSON is shown as a collapsible tree.
+  - The tree can expand or collapse everything, switch to raw JSON, and copy any value.
+  - In table cells, JSON shows as a short "N properties" summary that opens the tree in a modal.
+  - On the work item page, the data has its own collapsed card. Long log messages are clipped to three lines, with "show more".
+- **Not-found pages**: unknown URLs show "Page not found". Missing or deleted processes, workqueues, sessions, credentials and work items show which item wasn't found, with a link back to its list, instead of a blank page.
+- **Status badges**: session, work item and incident statuses show a text label as well as an icon and colour. In tables, the label appears as a tooltip.
+- **`ATS_LOG_LEVEL`** for the worker container log (default `INFO`). `DEBUG` also shows the exact commands the worker runs.
+
+### Changed
+
+- **The worker runs commands without a shell.**
+  - Trigger parameters are split like shell arguments (quotes are respected), but pipes, redirects, `&&` and `$VARIABLES` are no longer interpreted. Move that logic into the automation itself.
+  - A session whose process no longer exists now fails instead of completing.
+  - pip is only installed into the automation's environment for `requirements.txt` projects.
+- **Worker logs are written for operators.**
+  - The worker writes one line per phase, with timings.
+  - Command output is only shown on failure, as a bounded tail.
+  - Sessions fail with a readable reason, and kills by signal (e.g. the out-of-memory killer) are reported as such.
+- **The backend image runs without uv**: it starts `alembic` and `uvicorn` directly from the prebuilt environment, so it no longer needs network access at startup. Custom entrypoints that call `uv run` must call the commands directly.
+- **Pinned images in `docker-compose.yml`**:
+  - The proxy uses `nginx:1.30.8-alpine`, and the frontend is built on the same image.
+  - The database uses `postgres:17-alpine3.24`, which still receives Postgres 17 minor releases. Pinning the Alpine release keeps the ICU collation library from changing under an existing database.
+- **API errors show the API's own message** instead of "Request failed with status code 409".
+- **Tables**: the whole row is clickable, with a single link per row for keyboard and screen-reader users. Search and page state lasts for the browser session instead of persisting across restarts.
+- Process and workqueue names are loaded once per page instead of once per table row. Deleted ones show "(deleted)" after their name.
+
+### Fixed
+
+- `docker-compose.yml` now passes `DATASTORE_MAX_BYTES` to the API and `ATS_LOG_LEVEL` to the workers. Before, setting them in `.env` had no effect.
+- A failed create, save or delete of a process or workqueue no longer navigates away and loses the edit.
+- Work item status updates wait for the server before reporting success.
+- Deleting a trigger asks for confirmation, and a failed trigger save keeps the row in edit mode.
+- Saving settings with an empty token field keeps the saved token instead of signing you out.
+- Lists stop polling when you leave the page. Before, leaving early could keep a page polling forever.
+- Copy buttons work on plain-HTTP intranets, where the browser clipboard API isn't available.
+- The search clear button responds on every click.
+- Dropdown menus are no longer clipped by cards or the bottom of the page.
+- Accessibility: labelled form fields, search and pagination, and alerts that screen readers announce.
+
+### Removed
+
+- Adminer and the `tools` Compose profile from the development setup.
+
+### Internal
+
+- Removed the unused abstract repository and unit-of-work classes. Follow-ups: whether to keep the unit of work at all (#114), and making the session status update atomic (#115).
+- The Image Scan workflow also scans the proxy image named in the release's `docker-compose.yml`.
+- The backend test database uses the production image and collation (`postgres:17-alpine3.24`, ICU `da-DK`).
+- CI checks formatting with `ruff format --check` for the backend and worker.
+- The frontend API service sends all requests through one helper. List pages share paging and polling code.
+- Removed the highlight.js dependency.
 
 ## [0.8.2] - 2026-11-14
 

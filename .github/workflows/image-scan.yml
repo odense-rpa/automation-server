@@ -1,8 +1,9 @@
 # .github/workflows/image-scan.yml
 #
-# Daily vulnerability scan of the images for the latest release. Published
-# images freeze their OS and Python packages at build time, so new CVEs
-# show up after release. Results go to the repository's Security tab
+# Daily vulnerability scan of the images for the latest release: the three
+# we build, plus the upstream nginx image the compose file runs as the
+# proxy. Published images freeze their OS and Python packages at build
+# time, so new CVEs show up after release. Results go to the repository's Security tab
 # (code scanning), and the run fails if a fixable HIGH/CRITICAL finding
 # exists, so it needs a patch release.
 name: Image Scan
@@ -38,10 +39,32 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        component: [backend, frontend, worker]
-    env:
-      IMAGE: ghcr.io/${{ github.repository_owner }}/ats-${{ matrix.component }}:${{ needs.latest-release.outputs.version }}
+        component: [backend, frontend, worker, proxy]
     steps:
+      # The proxy runs an upstream nginx image rather than one we build, so
+      # scan whichever one the release's compose file names
+      - name: Check out release compose file
+        if: matrix.component == 'proxy'
+        uses: actions/checkout@v4
+        with:
+          ref: v${{ needs.latest-release.outputs.version }}
+          sparse-checkout: docker-compose.yml
+          sparse-checkout-cone-mode: false
+
+      - name: Resolve image
+        env:
+          COMPONENT: ${{ matrix.component }}
+          VERSION: ${{ needs.latest-release.outputs.version }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          if [ "$COMPONENT" = proxy ]; then
+            IMAGE=$(yq '.services.proxy.image' docker-compose.yml)
+          else
+            IMAGE="ghcr.io/$OWNER/ats-$COMPONENT:$VERSION"
+          fi
+          echo "Scanning $IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
       - name: Scan image (SARIF)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
