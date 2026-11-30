@@ -56,7 +56,6 @@ npm run format           # Format code with Prettier
 ### Docker Development
 ```bash
 docker compose up --build        # Start all services (auto-applies override)
-docker compose --profile tools up  # Include optional dev tools (Adminer)
 docker compose down              # Stop all services
 ```
 
