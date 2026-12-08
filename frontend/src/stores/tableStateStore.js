@@ -11,13 +11,17 @@ try {
 
 export const useTableStateStore = defineStore('tableState', {
   state: () => ({
-    tables: {}
+    // Transient per-view state: search term and current page
+    tables: {},
+    // Display preferences per view (page size, time window, ...): options[viewId][key]
+    options: {}
   }),
-  // Per browser tab: search terms and pages reset when the tab is closed
-  persist: {
-    key: 'table-state',
-    storage: sessionStorage
-  },
+  persist: [
+    // Per browser tab: search terms and pages reset when the tab is closed
+    { key: 'table-state', storage: sessionStorage, pick: ['tables'] },
+    // Preferences are remembered across tabs and browser restarts
+    { key: 'table-preferences', storage: localStorage, pick: ['options'] }
+  ],
   getters: {
     getSearchTerm: (state) => (viewId) => {
       return state.tables[viewId]?.searchTerm || ''
@@ -26,7 +30,7 @@ export const useTableStateStore = defineStore('tableState', {
       return state.tables[viewId]?.page || 1
     },
     getOption: (state) => (viewId, key, defaultValue) => {
-      return state.tables[viewId]?.options?.[key] ?? defaultValue
+      return state.options[viewId]?.[key] ?? defaultValue
     }
   },
   actions: {
@@ -44,13 +48,10 @@ export const useTableStateStore = defineStore('tableState', {
       this.tables[viewId].page = value
     },
     setOption(viewId, key, value) {
-      if (!this.tables[viewId]) {
-        this.tables[viewId] = { searchTerm: '', page: 1 }
+      if (!this.options[viewId]) {
+        this.options[viewId] = {}
       }
-      if (!this.tables[viewId].options) {
-        this.tables[viewId].options = {}
-      }
-      this.tables[viewId].options[key] = value
+      this.options[viewId][key] = value
     },
     clearState(viewId) {
       delete this.tables[viewId]
