@@ -52,10 +52,20 @@
                                         :value="incident.id"
                                         @click.stop
                                     />
-                                    <font-awesome-icon
-                                        :icon="['fas', 'caret-right']"
-                                        :class="['transition-transform duration-200', { 'rotate-90': expandedId === incident.id }]"
-                                    />
+                                    <button
+                                        type="button"
+                                        class="btn btn-ghost btn-xs min-w-10 min-h-10"
+                                        :aria-label="`Incident ${incident.id} details`"
+                                        :aria-expanded="expandedId === incident.id"
+                                        :aria-controls="`incident-details-${incident.id}`"
+                                        @click.stop="toggleExpand(incident.id)"
+                                    >
+                                        <font-awesome-icon
+                                            :icon="['fas', 'caret-right']"
+                                            :class="['transition-transform duration-200', { 'rotate-90': expandedId === incident.id }]"
+                                            aria-hidden="true"
+                                        />
+                                    </button>
                                 </div>
                             </td>
                             <td class="text-center">{{ incident.id }}</td>
@@ -67,9 +77,9 @@
                             </td>
                             <td class="text-center">{{ $formatDateTime(incident.created_at) }}</td>
                         </tr>
-                        <tr v-if="expandedId === incident.id" :key="'detail-' + incident.id">
+                        <tr v-show="expandedId === incident.id" :id="`incident-details-${incident.id}`">
                             <td colspan="5" class="bg-base-200 p-4">
-                                <div class="flex gap-6">
+                                <div v-if="expandedId === incident.id" class="flex gap-6">
                                     <!-- Left: metadata -->
                                     <div class="flex-1 min-w-0">
                                         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -122,7 +132,7 @@
                                         <p v-else class="text-sm text-base-content/50">No error trace.</p>
                                     </div>
                                 </div>
-                                <div v-if="incident.status === 'new'" class="flex justify-end gap-2 mt-4">
+                                <div v-if="expandedId === incident.id && incident.status === 'new'" class="flex justify-end gap-2 mt-4">
                                     <button class="btn btn-sm btn-warning" @click.stop="resolveIncident(incident.id, 'dismissed')">Dismiss</button>
                                     <button class="btn btn-sm btn-success" @click.stop="resolveIncident(incident.id, 'rescheduled')">Reschedule</button>
                                 </div>
