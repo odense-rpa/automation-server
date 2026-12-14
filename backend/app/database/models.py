@@ -148,7 +148,7 @@ class Trigger(Base, table=True):
 
     # Used for the workqueue trigger type
     workqueue_id: int | None = Field(default=None, foreign_key="workqueue.id")
-    workqueue_resource_limit: int = 0
+    workqueue_resource_limit: int = 1
     workqueue_scale_up_threshold: int = 0
 
     # Used for commandline parameters. Can be none

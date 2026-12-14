@@ -120,7 +120,7 @@ class TriggerCreate(BaseModel):
     cron: Optional[str] = ""
     date: Optional[datetime] = None
     workqueue_id: int | None = None
-    workqueue_resource_limit: int = 0
+    workqueue_resource_limit: int = 1
     workqueue_scale_up_threshold: int = 0
 
     parameters: Optional[str] = ""
@@ -144,6 +144,12 @@ class TriggerCreate(BaseModel):
 
         if self.type == enums.TriggerType.WORKQUEUE and self.workqueue_id is None:
             raise ValueError("Workqueue must be set for workqueue triggers")
+
+        if (
+            self.type == enums.TriggerType.WORKQUEUE
+            and self.workqueue_resource_limit < 1
+        ):
+            raise ValueError("Workqueue resource limit must be at least 1")
 
         return self
 

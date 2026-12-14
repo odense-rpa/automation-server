@@ -101,7 +101,7 @@ export default {
                 cron: '',
                 date: null,
                 workqueue_id: null,
-                workqueue_resource_limit: 0,
+                workqueue_resource_limit: 1,
                 workqueue_scale_up_threshold: 0,
             };
         }

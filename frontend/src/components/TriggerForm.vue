@@ -2,7 +2,7 @@
   <form @submit.prevent="submitForm" class="space-y-4">
     <!-- Type Selector -->
     <div>
-      <select class="select select-bordered w-full" v-model="editObject.type" aria-label="Trigger type">
+      <select class="select select-bordered w-full" v-model="editObject.type" @change="onTypeChange" aria-label="Trigger type">
         <option value="cron">Cron</option>
         <option value="date">Date</option>
         <option value="workqueue">Workqueue</option>
@@ -36,7 +36,7 @@
       <!-- Resource Limit Input -->
       <div>
         <small class="text-base-content/60 block mb-1">How many resources can this workqueue consume</small>
-        <input type="number" class="input input-bordered w-full" v-model="editObject.workqueue_resource_limit"
+        <input type="number" min="1" class="input input-bordered w-full" v-model.number="editObject.workqueue_resource_limit"
           placeholder="Set the resource limit" aria-label="Resource limit" required />
       </div>
 
@@ -93,6 +93,11 @@ export default {
     }
   },
   methods: {
+    onTypeChange(event) {
+      if (event.target.value === 'workqueue' && this.editObject.workqueue_resource_limit < 1) {
+        this.editObject.workqueue_resource_limit = 1;
+      }
+    },
     submitForm() {
       if (this.editObject.type == 'cron' || this.editObject.type == 'date') {
         this.editObject.workqueue_id = null;
