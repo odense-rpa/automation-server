@@ -127,6 +127,13 @@ class TriggerCreate(BaseModel):
 
     enabled: bool = False
 
+    @field_validator("date")
+    @classmethod
+    def normalize_date(cls, value: Optional[datetime]) -> Optional[datetime]:
+        if value is not None and value.utcoffset() is not None:
+            return value.astimezone().replace(tzinfo=None)
+        return value
+
     @model_validator(mode="after")
     def validate_trigger_type(self) -> Self:
 
