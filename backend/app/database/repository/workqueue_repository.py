@@ -67,7 +67,7 @@ class WorkqueueRepository(DatabaseRepository[Workqueue]):
                     cast(WorkItem.data, String).ilike(f"%{search}%"),
                 )
             )
-        query = query.order_by(WorkItem.updated_at.desc())
+        query = query.order_by(WorkItem.updated_at.desc(), WorkItem.id.desc())
 
         count_query = select(func.count()).select_from(WorkItem)
         if query.whereclause is not None:

@@ -32,6 +32,7 @@ class AuditLogRepository(DatabaseRepository[AuditLog]):
 
         total_count = (await self.session.execute(count_query)).scalar_one()
 
+        query = query.order_by(AuditLog.event_timestamp, AuditLog.id)
         items = (await self.session.scalars(query.offset(skip).limit(limit))).all()
 
         return (list(items), total_count)
@@ -48,6 +49,7 @@ class AuditLogRepository(DatabaseRepository[AuditLog]):
         if search:
             query = query.where(AuditLog.message.contains(search))
 
+        query = query.order_by(AuditLog.event_timestamp, AuditLog.id)
         logs = (await self.session.scalars(query.offset(skip).limit(limit))).all()
         return logs
 
