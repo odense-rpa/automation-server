@@ -63,8 +63,10 @@ services:
       - app-network
     restart: unless-stopped
 
+  # Runs our frontend image as a plain nginx with its own config: unlike the
+  # upstream nginx image, it ships with patched OS packages
   proxy:
-    image: nginx:1.30.8-alpine
+    image: ghcr.io/odense-rpa/ats-frontend:v0.9.0
     ports:
       - "${HTTP_PORT:-80}:80"
     volumes:

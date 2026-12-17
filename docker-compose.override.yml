@@ -56,6 +56,9 @@ services:
     environment:
       VITE_ATS_API_BASE_URL: /api
 
+  # The release image may not be published yet during development
+  proxy:
+    image: nginx:1.30.9-alpine
 
   worker01:
     <<: *worker-dev-template
