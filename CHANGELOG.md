@@ -5,6 +5,29 @@ All notable changes to the Automation Server project will be documented in this 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1] - 2026-12-17
+
+Security release: rebuilds all images with patched OS packages. There are no application changes.
+
+Upgrade notes:
+- The proxy service now runs the `ats-frontend` image instead of `nginx`. Update `docker-compose.yml` as well as the image tags, then run `docker compose pull`. `nginx.conf` is unchanged.
+
+### Security
+
+- **Rebuilt images with patched OS packages**:
+  - **openssl** (CVE-2026-107494, CVE-2026-124709): backend and worker now ship `3.5.10-1~deb13u1` (was `3.5.9-1~deb13u1`), and the frontend ships `3.5.10-r0` (was `3.5.9-r1`).
+  - **glibc** (CVE-2026-136270): backend and worker now ship `2.41-12+deb13u6` (was `2.41-12+deb13u5`).
+  - **shadow** (CVE-2026-150246): backend and worker now ship `1:4.17.5-0+deb13u1` (was `1:4.17.4-2+deb13u1`).
+  - **dbus** (CVE-2026-143951): the worker now ships `1.16.6-0+deb13u1` (was `1.16.2-2`).
+  - **busybox** (CVE-2026-140044, CVE-2026-38754): the frontend now ships a patched version (was `1.37.0-r31`). On arm64, the fix for CVE-2026-38754 depends on Alpine publishing `1.37.0-r33` or later for that architecture.
+- **The proxy gets the same patches.** It ran the upstream `nginx` image, which is only patched when upstream rebuilds it. Running it from our frontend image also clears the libxml2 findings listed as known in 0.9.0.
+- **Known upstream findings**: `postgres:17-alpine3.24` still includes a `gosu` built with Go 1.24.6 (see 0.9.0), and a busybox without the fixes above. The libxml2 findings listed in 0.9.0 are gone from the current image.
+
+### Changed
+
+- The frontend image, and with it the proxy, is built on `nginx:1.30.9-alpine` (was `1.30.8`).
+- The proxy container now has a health check, inherited from the frontend image. It reports unhealthy if the frontend can't be reached through the proxy.
+
 ## [0.9.0] - 2026-11-30
 
 Adds datastores and a reworked worker, and rebuilds all images with patched OS packages.
